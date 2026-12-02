@@ -1,0 +1,12 @@
+{
+  "name": "agentforge-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AgentForge - Autonomous AI Software Engineering Platform",
+  "scripts": {
+    "dev": "concurrently \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "test": "npm --prefix backend test && npm --prefix frontend test",
+    "lint": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck"
+  }
+}

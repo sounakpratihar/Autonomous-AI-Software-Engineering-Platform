@@ -1,0 +1,69 @@
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: agentforge-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - agentforge_mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  node-runner:
+    build:
+      context: ./docker
+      dockerfile: node-runner.Dockerfile
+    image: agentforge-node-runner:latest
+    command: ["echo", "agentforge-node-runner ready"]
+
+  python-runner:
+    build:
+      context: ./docker
+      dockerfile: python-runner.Dockerfile
+    image: agentforge-python-runner:latest
+    command: ["echo", "agentforge-python-runner ready"]
+
+  backend:
+    build:
+      context: .
+      dockerfile: ./docker/backend.Dockerfile
+    container_name: agentforge-backend
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    ports:
+      - "5000:5000"
+    environment:
+      NODE_ENV: production
+      PORT: 5000
+      CORS_ORIGIN: http://localhost:5173,http://localhost:8080
+      MONGODB_URI: mongodb://mongodb:27017/agentforge
+      JWT_SECRET: ${JWT_SECRET:-change-this-production-jwt-secret-key}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_DEFAULT_MODEL: ${OPENAI_DEFAULT_MODEL:-gpt-4o}
+      DOCKER_NODE_IMAGE: agentforge-node-runner:latest
+      DOCKER_PYTHON_IMAGE: agentforge-python-runner:latest
+      WORKSPACE_ROOT: /app/workspaces
+    volumes:
+      - agentforge_workspaces:/app/workspaces
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  frontend:
+    build:
+      context: .
+      dockerfile: ./docker/frontend.Dockerfile
+    container_name: agentforge-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+
+volumes:
+  agentforge_mongo_data:
+  agentforge_workspaces:
